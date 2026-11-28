@@ -82,6 +82,11 @@ if command -v apt-get >/dev/null; then
     libxrender-dev \
     libxxhash-dev \
     libzstd-dev \
+    libzstd-dev \
+    libelf-dev \
+    libdw-dev \
+    libunwind-dev \
+    libcapstone-dev \
     make \
     xdotool \
     zlib1g-dev"
