@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #ifdef CPU_ARM
 
 uint64 Pdb::GetRegister64(const Context& ctx, int sym)
@@ -125,3 +127,5 @@ uint64 Pdb::GetCpuRegister(const Context& ctx, int sym)
 	}
 	return val;
 }
+
+#endif

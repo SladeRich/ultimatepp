@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #ifdef PLATFORM_WIN32
 #else
 #include <dwarf.h>
@@ -1513,5 +1515,7 @@ String Pdb::TypeAsString(int ti, bool deep)
 	}
 	return r;
 }
+
+#endif
 
 #endif

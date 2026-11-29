@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #ifdef PLATFORM_WIN32
 #else
 const int TI_GET_COUNT=0;
@@ -403,3 +405,5 @@ void Pdb::TreeWatch()
 	}
 	AddWatch(tree_exp + "." + exp);
 }
+
+#endif

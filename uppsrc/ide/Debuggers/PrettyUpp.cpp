@@ -1,5 +1,6 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
 //#ifdef PLATFORM_WIN32
 
 void Pdb::PrettyString(Pdb::Val val, const Vector<String>& tparam, int64 from, int count, Pdb::Pretty& p)
@@ -294,3 +295,4 @@ void Pdb::PrettyImg(Pdb::Val val, const Vector<String>& t, int64 from, int count
 }
 
 //#endif
+#endif

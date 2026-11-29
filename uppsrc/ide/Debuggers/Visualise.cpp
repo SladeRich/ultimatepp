@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #define LLOG(x) //  DLOG(x)
 
 void Pdb::Visual::Cat(const String& text, Color ink)
@@ -419,3 +421,5 @@ void Pdb::VisualDisplay::Paint(Draw& w, const Rect& r, const Value& q,
 	}
 	w.DrawRect(x, y, r.right - x, r.Height(), paper);
 }
+
+#endif

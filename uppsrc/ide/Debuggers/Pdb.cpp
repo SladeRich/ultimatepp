@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #define KEYGROUPNAME "Debugger"
 #define KEYNAMESPACE PdbKeys
 #define KEYFILE      <ide/Debuggers/Pdb.key>
@@ -1008,3 +1010,4 @@ bool EditPDBExpression(const char *title, String& brk, Pdb *pdb)
 	return true;
 }
 
+#endif

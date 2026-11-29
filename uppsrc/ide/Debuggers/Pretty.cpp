@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 Pdb::Val Pdb::MakeVal(const String& type, adr_t address)
 {
 	Val item;
@@ -187,3 +189,5 @@ bool Pdb::VisualisePretty(Visual& result, Pdb::Val val, dword flags)
 	}
 	return false;
 }
+
+#endif

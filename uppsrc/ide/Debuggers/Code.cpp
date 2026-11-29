@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #ifdef PLATFORM_WIN32
 #else
 #include <capstone/capstone.h>
@@ -460,3 +462,5 @@ void Pdb::StepOut()
 	}
 	Unlock();
 }
+
+#endif

@@ -1,3 +1,5 @@
+#ifndef PLATFORM_MACOS
+
 #ifdef PLATFORM_WIN32
 
 #include <winver.h>
@@ -795,3 +797,5 @@ struct Pdb : Debugger, ParentCtrl {
 };
 
 bool EditPDBExpression(const char *title, String& brk, Pdb *pdb);
+
+#endif

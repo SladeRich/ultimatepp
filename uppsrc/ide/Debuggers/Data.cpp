@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #define LLOG(x) // LOG(x)
 
 VectorMap<String, Value> Pdb::DataMap(const ArrayCtrl& a)
@@ -397,3 +399,5 @@ void Pdb::DropWatch(PasteClip& clip)
 		Data();
 	}
 }
+
+#endif

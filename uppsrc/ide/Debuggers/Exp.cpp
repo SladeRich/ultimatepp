@@ -1,5 +1,7 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
+
 #define LLOG(x)  // DLOG(x)
 
 #ifdef _DEBUG
@@ -676,3 +678,5 @@ Pdb::Val Pdb::Exp(CParser& p)
 		ThrowError("Invalid expression");
 	return v;
 }
+
+#endif
