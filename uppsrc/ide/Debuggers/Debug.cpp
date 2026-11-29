@@ -429,9 +429,14 @@ bool Pdb::AddThread(dword dwThreadId, Thread::Hnd  hThread)
 	DR_LOG("AddThread");
 	Thread& f = threads.GetAdd(dwThreadId);
 	// Retrive "base-level" stack-pointer, to have limit for stackwalks:
-	Context c = ReadContext(dwThreadId);
-	f.sp = c.GetSP(win64);
+#ifdef PLATFORM_WIN32
+	f.hThread = hThread;
+	Context c = ReadContext(hThread);
+#else
 	f.hThread = dwThreadId;
+	Context c = ReadContext(dwThreadId);
+#endif
+	f.sp = c.GetSP(win64);
 	LLOG("Adding thread " << dwThreadId << ", Thread SP: 0x" << Hex(f.sp) << ", handle: 0x" << FormatIntHex((dword)(uintptr_t)(hThread)) << " of " << threads.GetCount());
 	return true;
 }

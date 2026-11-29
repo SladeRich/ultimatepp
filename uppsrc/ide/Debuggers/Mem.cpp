@@ -5,7 +5,7 @@
 #include <sys/ptrace.h>
 #endif
 
-#define LLOG(x)   DLOG(x)
+#define LLOG(x) //  DLOG(x)
 
 int    Pdb::Byte(adr_t addr)
 {
