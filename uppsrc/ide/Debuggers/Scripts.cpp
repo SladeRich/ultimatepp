@@ -1,5 +1,6 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
 //#ifdef PLATFORM_WIN32
 
 #define LTIMESTOP(x)
@@ -247,3 +248,4 @@ bool Pdb::PrettyScript(const String& type, Pdb::Val val, const Vector<String>& t
 }
 
 //#endif
+#endif

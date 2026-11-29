@@ -1,5 +1,6 @@
 #include "Debuggers.h"
 
+#ifndef PLATFORM_MACOS
 //#ifdef PLATFORM_WIN32
 
 void Pdb::PrettyStdString(Pdb::Val val, const Vector<String>& tparam, int64 from, int count, Pdb::Pretty& p)
@@ -276,3 +277,4 @@ void Pdb::PrettyStdAtomic(Pdb::Val val, const Vector<String>& tparam, int64 from
 }
 
 //#endif
+#endif
