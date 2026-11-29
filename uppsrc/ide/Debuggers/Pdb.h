@@ -390,7 +390,7 @@ struct Pdb : Debugger, ParentCtrl {
 #ifdef PLATFORM_WIN32
 		typedef HANDLE Hnd;
 #else
-		typedef int Hnd;
+		typedef dword Hnd;
 #endif
 		Hnd hThread;
 		adr_t   sp;
