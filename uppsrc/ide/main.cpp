@@ -404,8 +404,12 @@ void AppMain___()
 		ide.Maximize();
 		bool clset = false;
 
+#ifndef PLATFORM_MACOS
+//#ifdef PLATFORM_WIN32
 		if(ide.PdbMode(arg))
 			return;
+//#endif
+#endif
 		
 		ide.LoadConfig();
 		
