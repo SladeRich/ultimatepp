@@ -1028,7 +1028,11 @@ public:
 		void  BuildAndExtDebugFile();
 		bool  IsValgrind();
 		void  Valgrind();
+#ifndef PLATFORM_MACOS
+//#ifdef PLATFORM_WIN32
 		bool  PdbMode(const Vector<String>& cmd);
+//#endif
+#endif
 
 		void  StartDebug();
 		void  StopDebug();
