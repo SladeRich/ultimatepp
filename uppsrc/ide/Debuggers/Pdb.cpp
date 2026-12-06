@@ -1,11 +1,11 @@
 #include "Debuggers.h"
 
-#ifndef PLATFORM_MACOS
-
 #define KEYGROUPNAME "Debugger"
 #define KEYNAMESPACE PdbKeys
 #define KEYFILE      <ide/Debuggers/Pdb.key>
 #include             <CtrlLib/key_source.h>
+
+#ifndef PLATFORM_MACOS
 
 #ifdef PLATFORM_WIN32
 #include <tlhelp32.h>
