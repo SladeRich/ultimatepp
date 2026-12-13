@@ -1395,6 +1395,7 @@ public:
 	bool     LoadAIChat(const String& id);
 	void     AILoadList();
 	void     SyncAIModels();
+	int      GetCurrentModel() const;
 	void     AIModel();
 
 	String                    chatgpt_key;
@@ -1430,6 +1431,7 @@ public:
 	int         ai_input_tokens = 0;
 	int         ai_cached_tokens = 0;
 	int         ai_output_tokens = 0;
+	int         ai_thought_tokens = 0;
 
 	void        AI_Start(const String& instructions, const String& prompt, const String& prev_id);
 	bool        AI_Do();
