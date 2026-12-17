@@ -1380,7 +1380,7 @@ public:
 	String   AIResult();
 	void     AILink(const String& link);
 	void     AIPrompt2(const String& prompt);
-	void     AIAppendOutput(const String& qtf, bool verbs = true);
+	void     AIAppendOutput(const String& qtf, bool verbs = true, bool scroll_end = true);
 	void     AIPane();
 	void     AIChat();
 	String   GetAIFileMap();
@@ -1396,8 +1396,11 @@ public:
 	void     AILoadList();
 	void     SyncAIModels();
 	int      GetCurrentModel() const;
+	bool      AI_IDExists(const String& id);
 	void     AIModel();
 
+	bool                      ai_diagnostics = false;
+	bool                      ai_fix_errors_shown = false;
 	String                    chatgpt_key;
 	String                    chatgpt_models;
 	String                    gemini_key;
@@ -1435,7 +1438,9 @@ public:
 
 	void        AI_Start(const String& instructions, const String& prompt, const String& prev_id);
 	bool        AI_Do();
+	bool        AI_DoMore(const String& instructions);
 	bool        AI_DoMore();
+	void        AILog(const String& text);
 	void        AI(const String& instructions, const String& prompt, const String& prev_id, Progress& pi);
 
 	typedef   Ide CLASSNAME;
