@@ -1403,6 +1403,7 @@ public:
 	bool     AI_IDExists(const String& id);
 
 	bool                      ai_diagnostics = false;
+	bool                      ai_log_to_output = false;
 	bool                      ai_fix_errors_shown = false;
 	String                    chatgpt_key;
 	String                    gemini_key;
@@ -1449,11 +1450,15 @@ public:
 	int64       ai_total_gemini_reasoning = 0;
 
 	void        AI_Start(const String& instructions, const String& prompt, const String& prev_id);
+	void        AI_Start(const String& instructions, const String& prompt, const String& prev_id,
+	                    const Vector<Image>& images);
 	bool        AI_Do();
 	bool        AI_DoMore(const String& instructions);
 	bool        AI_DoMore();
 	void        AILog(const String& text);
 	void        AI(const String& instructions, const String& prompt, const String& prev_id, Progress& pi);
+	void        AI(const String& instructions, const String& prompt, const String& prev_id,
+	               const Vector<Image>& images, Progress& pi);
 
 	typedef   Ide CLASSNAME;
 
