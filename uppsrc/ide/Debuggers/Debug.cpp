@@ -823,12 +823,15 @@ bool Pdb::RunToException()
 									}
 								}
 								break_running = false;
-								LLOG("<<< Debugee is paused "<<debug_threadid);
 								RemoveBp();
-								if (breakResume) {
+								static bool breakResume2 = false;
+								if (breakResume || breakResume2) {
+									LLOG("Debugee applying break point");
+									breakResume2 = breakResume;
 									SetBreakpoints();
 								}
 								else {
+									LLOG("<<< Debugee is paused "<<debug_threadid);
 									return true; // Target is paused
 								}
 							}
