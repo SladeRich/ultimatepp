@@ -50,10 +50,6 @@ bool DocEditEnter::Key(dword key, int count)
 	return DocEdit::Key(findarg(key, K_CTRL|K_ENTER, K_ALT|K_ENTER, K_SHIFT|K_ENTER) >= 0 ? K_ENTER : key, count);
 }
 
-int Ide::GetCurrentModel() const
-{
-	return ai_model_provider;
-}
 
 bool Ide::AI_IDExists(const String& id)
 {
@@ -61,7 +57,7 @@ bool Ide::AI_IDExists(const String& id)
 		return false;
 
 	HttpRequest request;
-	if(GetCurrentModel() == GEMINI) {
+	if(ai_state.model_provider == GEMINI) {
 		if(!gemini_key.GetCount())
 			return false;
 		request.Url("https://generativelanguage.googleapis.com/v1beta/interactions/"
@@ -125,11 +121,11 @@ void Ide::AI_Start(const String& instructions, const String& prompt_, const Stri
 			image_data.Add(Base64Encode(PNGEncoder().SaveString(image)));
 
 	Upp::Json request;
-	if(GetCurrentModel() == GEMINI) {
+	if(ai_state.model_provider == GEMINI) {
 		ai_http.Url("https://generativelanguage.googleapis.com/v1beta/interactions?key="
 		            + UrlEncode(gemini_key));
 
-		request("model", ai_model)
+		request("model", ai_state.model)
 		       ("system_instruction", instructions);
 
 		if(image_data.GetCount()) {
@@ -154,7 +150,7 @@ void Ide::AI_Start(const String& instructions, const String& prompt_, const Stri
 		ai_http.Url("https://api.openai.com/v1/responses")
 		       .Header("Authorization", "Bearer " + chatgpt_key);
 
-		request("model", ai_model)
+		request("model", ai_state.model)
 		       ("prompt_cache_key", "experimental_query")
 		       ("instructions", instructions)
 		       ("max_output_tokens", 100000)
@@ -220,7 +216,7 @@ bool Ide::AI_Do()
 	LDUMP(ai_responseText);
 	ai_responseJson = ParseJSON(ai_responseText);
 
-	bool gemini = GetCurrentModel() == GEMINI;
+	bool gemini = ai_state.model_provider == GEMINI;
 	ai_responseId = AsString(ai_responseJson["id"]);
 	ai_working = false;
 
@@ -405,7 +401,6 @@ String Ide::general_instructions = R"(
 	You recieve a *HEADER SUMMARIES* - this is not the task, only resource to accomplish it.
 	You may receive a ⚡CURRENT_FILE marker identifying a file and either a cursor line or a line range.
 	You may recieve a ⚡CURRENT_PACKAGE marker identifying a directory that contains multiple source files.
-	If a ⚡ERRORS section is supplied, it contains the current IDE diagnostics.
 	When asked to "Fix errors", inspect the referenced source and address the supplied diagnostics, fixing root causes where possible. Provide edits using the normal patch format, and do not claim a diagnostic is fixed unless the changes address it. Without a ⚡ERRORS section, do not assume there are errors to fix.
 
 	1. Identify the task.
@@ -529,6 +524,7 @@ bool Ide::AI_DoMore(const String& instructions)
 					path.Trim(q);
 			}
 			LLOG("GET FILE " << path);
+			String code = "!FILE DOES NOT EXIST!";
 			if(path.Find("../") < 0 && path.Find("..\\") < 0) { // do not allow escaping the sandbox
 				Vector<String> files;
 				bool resource_alias = false;
@@ -557,11 +553,10 @@ bool Ide::AI_DoMore(const String& instructions)
 					for(String n : GetUppDirs())
 						files.Add(n + "/" + path);
 
-				String code;
 				for(const String& filename : files) {
 					FileIn in(filename);
 					if(in) {
-						code << "TIME: " << Time(in.GetTime()) << "\n";
+						code = "TIME: " << Time(in.GetTime()) << "\n";
 						if(!stamp) {
 							String raw;
 							int ii = 0;
@@ -574,16 +569,17 @@ bool Ide::AI_DoMore(const String& instructions)
 							ai_file.RemoveKey(path);
 							ai_file.Add(path, ZstdCompress(raw));
 						}
-						AILog((stamp ? "GET_TIME " : "GET ") + path);
-						AI_Start(instructions, code, ai_responseId);
-						return false;
+						break;
 					}
 				}
 			}
+			AILog((stamp ? "GET_TIME " : "GET ") + path);
+			AI_Start(instructions, code, ai_responseId);
+			return false;
 		}
 
 		if(IsNull(ai_error))
-			ai_prev = ai_responseId;
+			ai_state.prev_id = ai_responseId;
 		return true;
 	}
 
@@ -616,7 +612,7 @@ void Ide::AIPrompt2(const String& prompt)
 {
 	SaveFile();
 	String p;
-	if(IsNull(ai_prev))
+	if(IsNull(ai_state.prev_id))
 		p << GetAIFileMap() << GetAISummaries();
 	p << prompt;
 	String n = GetPathNest(editfile);
@@ -639,7 +635,7 @@ void Ide::AIPrompt2(const String& prompt)
 
 	ai_processing_prompt = true;
 	ai_request_start_ms = msecs();
-	AI_Start(GetAIInstructions(), p, ai_prev);
+	AI_Start(GetAIInstructions(), p, ai_state.prev_id);
 	ai_prompt.SetReadOnly();
 	ai_cancel.Show();
 	ai_animation.Show();
@@ -847,7 +843,7 @@ String Ide::AIResult()
 		qtf.Remove(l, h + fix.GetCount() - l);
 		qtf.Insert(l, " [^!" + link + "^ 🔨FIX]");
 	}
-	ai_prev = ai_responseId;
+	ai_state.prev_id = ai_responseId;
 	if(patches.GetCount()) {
 		String error;
 		String apply_all_bundle;
@@ -865,26 +861,16 @@ String Ide::AIResult()
 			if(q >= 0)
 				file = Split(ZstdDecompress(ai_file[q]), '\n', false);
 			else {
-				if(IsFullPath(m.key) || m.key.Find("..") >= 0) {
-					error = "Invalid new-file path";
-					break;
-				}
 				bool can_create = false;
 				for(String n : GetUppDirs()) {
 					String orig = AppendFileName(n, m.key);
-					if(FileExists(orig)) {
-						error = "Original content missing";
+					if(DirectoryExists(GetFileFolder(orig))) {
+						can_create = true;
 						break;
 					}
-					if(DirectoryExists(GetFileFolder(orig)))
-						can_create = true;
 				}
-				if(error.GetCount())
-					break;
-				if(!can_create) {
-					error = "Target directory not found";
-					break;
-				}
+				if(IsFullPath(m.key) || m.key.Find("..") >= 0 || !can_create)
+					error = "Invalid new-file path";
 			}
 			Sort(m.value, [](const auto& a, const auto& b) {
 				return a.line > b.line;
@@ -980,6 +966,7 @@ struct AIDiffDlg : TopWindow {
 		String target;
 		String original;
 		String generated;
+		bool   is_new = false;
 	};
 
 	Vector<Entry> entry;
@@ -994,6 +981,67 @@ struct AIDiffDlg : TopWindow {
 		int i = files.GetCursor();
 		if(i >= 0 && i < entry.GetCount())
 			diff.Set(entry[i].original, entry[i].generated);
+	}
+
+	bool AddToPackage0(const Entry& e)
+	{
+		Ide *ide = TheIde();
+		if(!ide)
+			return false;
+
+		String target = NormalizePath(e.target);
+		const Workspace& workspace = ide->IdeWorkspace();
+		for(int i = 0; i < workspace.GetCount(); i++) {
+			const String& package_name = workspace[i];
+			const Package& pkg = workspace.GetPackage(i);
+			for(const Package::File& f : pkg.file)
+				if(PathIsEqual(NormalizePath(SourcePath(package_name, f)), target))
+					return true;
+		}
+		String package;
+		String relative;
+		String target_dir = GetFileFolder(target);
+		for(int i = 0; i < workspace.GetCount(); i++) {
+			String package_dir = NormalizePath(PackageDirectory(workspace[i]));
+			if(!package_dir.IsEmpty() && PathIsEqual(package_dir, target_dir)) {
+				package = workspace[i];
+				relative = GetFileName(target);
+				break;
+			}
+		}
+
+		if(IsNull(package))
+			return false;
+
+		if(ide->actualpackage == package) {
+			ide->actual.file.Add() = relative;
+			ide->SaveLoadPackage();
+			return true;
+		}
+
+		ide->SavePackage();
+		Package pkg;
+		String package_file = PackageFile(package);
+		if(!pkg.Load(package_file))
+			return false;
+
+		pkg.file.Add() = relative;
+		if(!pkg.Save(package_file))
+			return false;
+
+		InvalidatePackageCache();
+		ide->SaveLoadPackage();
+		return true;
+	}
+
+	bool AddToPackage(const Entry& e)
+	{
+		if(AddToPackage0(e))
+			return true;
+
+		Exclamation("Could not add " + e.path +
+		            " to its package.&The file was saved, but may not be included in the package.");
+		return false;
 	}
 
 	void Apply()
@@ -1019,6 +1067,7 @@ struct AIDiffDlg : TopWindow {
 
 		e.original = content;
 		diff.Set(e.original, e.generated);
+		AddToPackage(e);
 	}
 
 	void ApplyAll()
@@ -1032,6 +1081,10 @@ struct AIDiffDlg : TopWindow {
 			if(!SaveFile(e.target, e.generated)) {
 				Exclamation("Failed to write " + e.path +
 				            ".&Some files may already have been applied.");
+				ShowFile();
+				return;
+			}
+			if(!AddToPackage(e)) {
 				ShowFile();
 				return;
 			}
@@ -1115,7 +1168,7 @@ void Ide::AILink(const String& link)
 		ai_qtf << "&&";
 		ai_chat_id = AsString(Uuid::Create());
 		ai_label = "Forked AI Chat";
-		ai_prev = response_id;
+		ai_state.prev_id = response_id;
 		AIAppendOutput(Null);
 		ai_prompt <<= Null;
 		SaveAIChat();
@@ -1179,7 +1232,7 @@ void Ide::SerializeAIChat(Stream& s)
 	String text;
 	if(s.IsStoring())
 		text = FastCompress(ai_qtf);
-	s % ai_prev % ai_file % text;
+	s % ai_state.prev_id % ai_file % text;
 	if(s.IsLoading())
 		ai_qtf = FastDecompress(text);
 	s.Magic();
@@ -1206,7 +1259,7 @@ void Ide::AINew()
 	SetAILabel();
 	ai_working = false;
 	ai_processing_prompt = false;
-	ai_prev = ai_qtf = Null;
+	ai_state.prev_id = ai_qtf = Null;
 	ai_file.Clear();
 	ai_chat_id = AsString(Uuid::Create());
 	AIAppendOutput(Null);
@@ -1221,7 +1274,7 @@ String AiChatFilename(const String& id)
 
 void Ide::SaveAIChat()
 {
-	if(IsNull(ai_chat_id) || IsNull(ai_prev))
+	if(IsNull(ai_chat_id) || IsNull(ai_state.prev_id))
 		return;
 	FileOut out(AiChatFilename(ai_chat_id));
 	SerializeAIChat(out);
