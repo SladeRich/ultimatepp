@@ -146,28 +146,28 @@ bool Pdb::AddBp(adr_t address)
 	else {
 	#ifdef CPU_ARM
 		// Read original instruction
-		uint64 peek64 = ptrace(PTRACE_PEEKDATA, mainThreadId, address, 0);
-		//LLOG("\t Read memory at break point id:"<<mainThreadId<<" 0x"<<Hex(address)<<" of 0x"<<Hex(peek64));
+		uint64 peek64 = ptrace(PTRACE_PEEKDATA, debug_threadid, address, 0);
+		//LLOG("\t Read memory at break point id:"<<debug_threadid<<" 0x"<<Hex(address)<<" of 0x"<<Hex(peek64));
 		// Insert breakpoint instruction
 		uint64 bp = (~(uint64)0xffffffff&peek64) | 0xd4200000; // AArch64 uses the BRK #<immediate> instruction 0xD4200000
 		prev = 0xffffffff&peek64;
-		if (ptrace(PTRACE_POKEDATA, mainThreadId, address, bp)==-1) {
-			LLOG("\t Write memory failed id:"<<mainThreadId<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(bp)<<" - "<<strerror(errno));
+		if (ptrace(PTRACE_POKEDATA, debug_threadid, address, bp)==-1) {
+			LLOG("\t Write memory failed id:"<<debug_threadid<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(bp)<<" - "<<strerror(errno));
 			return false;
 		}
-		LLOG("\t Write memory at break point id:"<<mainThreadId<<" 0x"<<Hex(address)<<" to 0x"<<Hex((byte)bp)<<" previous was 0x"<<Hex(prev));
+		LLOG("\t Write memory at break point id:"<<debug_threadid<<" 0x"<<Hex(address)<<" to 0x"<<Hex((byte)bp)<<" previous was 0x"<<Hex(prev));
 	#else
 		// Read original instruction
-		uint64 peek64 = ptrace(PTRACE_PEEKDATA, mainThreadId, address, 0);
-		//LLOG("\t Read memory at break point id:"<<mainThreadId<<" 0x"<<Hex(address)<<" of 0x"<<Hex((byte)peek64));
+		uint64 peek64 = ptrace(PTRACE_PEEKDATA, debug_threadid, address, 0);
+		//LLOG("\t Read memory at break point id:"<<debug_threadid<<" 0x"<<Hex(address)<<" of 0x"<<Hex((byte)peek64));
 		// Insert breakpoint instruction
 		uint64 int3 = (~(uint64)0xff&peek64) | 0xcc;
 		prev = (byte)peek64;
-		if (ptrace(PTRACE_POKEDATA, mainThreadId, address, int3)==-1) {
-			LLOG("\t Write memory failed id:"<<mainThreadId<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(int3)<<" - "<<strerror(errno));
+		if (ptrace(PTRACE_POKEDATA, debug_threadid, address, int3)==-1) {
+			LLOG("\t Write memory failed id:"<<debug_threadid<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(int3)<<" - "<<strerror(errno));
 			return false;
 		}
-		LLOG("\t Write memory at break point id:"<<mainThreadId<<" 0x"<<Hex(address)<<" to 0x"<<Hex((byte)int3)<<" previous was 0x"<<Hex(prev));
+		LLOG("\t Write memory at break point id:"<<debug_threadid<<" 0x"<<Hex(address)<<" to 0x"<<Hex((byte)int3)<<" previous was 0x"<<Hex(prev));
 	#endif
 	}
 
@@ -201,18 +201,18 @@ bool Pdb::RemoveBp(adr_t address)
 	}
 	else {
 	#ifdef CPU_ARM
-		int64 peek64 = ptrace(PTRACE_PEEKDATA, mainThreadId, address, 0);
+		int64 peek64 = ptrace(PTRACE_PEEKDATA, debug_threadid, address, 0);
 		uint64 poke64 = (~(uint64)0xffffffffff&peek64) | bp_set[pos];
-		if(ptrace(PTRACE_POKEDATA, mainThreadId, address, poke64, NULL)==-1) {
-			LLOG("\t Poke id:"<<mainThreadId<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
+		if(ptrace(PTRACE_POKEDATA, debug_threadid, address, poke64, NULL)==-1) {
+			LLOG("\t Poke id:"<<debug_threadid<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
 			return false;
 		}
 		LLOG("\t Restore memory at break point 0x"<<Hex(address)<<" to 0x"<<Hex(bp_set[pos]));
 	#else
-		int64 peek64 = ptrace(PTRACE_PEEKDATA, mainThreadId, address, 0);
+		int64 peek64 = ptrace(PTRACE_PEEKDATA, debug_threadid, address, 0);
 		uint64 poke64 = (~(uint64)0xff&peek64) | ((byte)bp_set[pos]);
-		if(ptrace(PTRACE_POKEDATA, mainThreadId, address, poke64, NULL)==-1) {
-			LLOG("\t Poke id:"<<mainThreadId<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
+		if(ptrace(PTRACE_POKEDATA, debug_threadid, address, poke64, NULL)==-1) {
+			LLOG("\t Poke id:"<<debug_threadid<<" at 0x"<<Hex(address)<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
 			return false;
 		}
 		LLOG("\t Restore memory at break point 0x"<<Hex(address)<<" to 0x"<<Hex(bp_set[pos]));
@@ -241,20 +241,20 @@ bool Pdb::RemoveBp()
 #ifdef CPU_ARM
 
 			// Dwarf ARM implementation
-			int64 peek64 = ptrace(PTRACE_PEEKDATA, mainThreadId, address, 0);
+			int64 peek64 = ptrace(PTRACE_PEEKDATA, debug_threadid, address, 0);
 			uint64 poke64 = (~(uint64)0xffffffff&peek64) | bp_set[i];
-			if(ptrace(PTRACE_POKEDATA, mainThreadId, address, poke64, NULL)==-1) {
-				LLOG("\t Poke id:"<<mainThreadId<<" at 0x"<<Hex(address)<<" index:"<<i<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
+			if(ptrace(PTRACE_POKEDATA, debug_threadid, address, poke64, NULL)==-1) {
+				LLOG("\t Poke id:"<<debug_threadid<<" at 0x"<<Hex(address)<<" index:"<<i<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
 			}
 			LLOG("\t Restore memory at break point 0x"<<Hex(address)<<" to 0x"<<Hex(bp_set[i]));
 
 #else
 
 			// Dwarf implementation
-			uint64 peek64 = ptrace(PTRACE_PEEKDATA, mainThreadId, address, 0);
+			uint64 peek64 = ptrace(PTRACE_PEEKDATA, debug_threadid, address, 0);
 			uint64 poke64 = (~(uint64)0xff&peek64) | bp_set[i];
-			if(ptrace(PTRACE_POKEDATA, mainThreadId, address, poke64, NULL)==-1) {
-				LLOG("\t Poke id:"<<mainThreadId<<" at 0x"<<Hex(address)<<" index:"<<i<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
+			if(ptrace(PTRACE_POKEDATA, debug_threadid, address, poke64, NULL)==-1) {
+				LLOG("\t Poke id:"<<debug_threadid<<" at 0x"<<Hex(address)<<" index:"<<i<<" of 0x"<<Hex(poke64)<<" failed - "<<strerror(errno));
 			}
 			LLOG("\t Restore memory at break point 0x"<<Hex(address)<<" to 0x"<<Hex(bp_set[i]));
 
@@ -705,7 +705,7 @@ bool Pdb::RunToException()
 
 		// Dwarf implementation
 		int status;
-		pid_t pid = waitpid(mainThreadId, &status, WNOHANG|__WALL|__WCLONE); // Wait for the child debugee to stop
+		pid_t pid = waitpid(-1, &status, WNOHANG|__WALL|__WCLONE); // Wait for the child debugee to stop
 		if (pid>0) {
 			DR_LOG("Debugee captured "<<pid);
 			LLOG(">>> Debugee captured "<<pid);
@@ -991,8 +991,8 @@ bool Pdb::SingleStep()
 #else
 
 	// Dwarf implementation
-	if (ptrace(PTRACE_SINGLESTEP, mainThreadId, NULL, NULL)==-1) {
-		LOG("ptrace PTRACE_SINGLESTEP failed ID:"<<mainThreadId<<" - "<<strerror(errno));
+	if (ptrace(PTRACE_SINGLESTEP, debug_threadid, NULL, NULL)==-1) {
+		LOG("ptrace PTRACE_SINGLESTEP failed ID:"<<debug_threadid<<" - "<<strerror(errno));
 		return false;
 	}
 	RunToException();
