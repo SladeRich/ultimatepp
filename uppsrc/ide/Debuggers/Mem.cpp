@@ -41,16 +41,16 @@ int    Pdb::Byte(adr_t addr)
 	adr_t adr = (addr & ~1023);
 	for (int i=0; i<sizeof data; ) {
 		#ifdef CPU_64
-		*(uint64*)(&data[i]) = ptrace(PTRACE_PEEKDATA, mainThreadId, adr, 0);
+		*(uint64*)(&data[i]) = ptrace(PTRACE_PEEKDATA, debug_threadid, adr, 0);
 		adr += 8;
 		i += 8;
 		#else
-		*(uint32*)(&data[i]) = ptrace(PTRACE_PEEKDATA, mainThreadId, adr, 0);
+		*(uint32*)(&data[i]) = ptrace(PTRACE_PEEKDATA, debug_threadid, adr, 0);
 		adr += 4;
 		i += 4;
 		#endif
 	}
-	//LLOG("Read 1K memory from 0x" << Hex(addr) << " thread:" << mainThreadId <<" page:" << page << " - " << strerror(errno));
+	//LLOG("Read 1K memory from 0x" << Hex(addr) << " thread:" << debug_threadid <<" page:" << page << " - " << strerror(errno));
 //LOGHEXDUMP(data,1024);
 	memcpy(mempage.Add(page).data, data, 1024);
 	return (byte)data[pos];
