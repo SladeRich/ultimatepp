@@ -534,6 +534,20 @@ void Pdb::Stop()
 		if (mainThreadId>0) {
 			ptrace(PTRACE_KILL, mainThreadId, NULL, NULL);
 			kill(mainThreadId, SIGKILL);
+			// Block and reap until the process is completely gone
+			for (;;) {
+				int status;
+				pid_t res = waitpid(mainThreadId, &status, 0);
+				if (res == -1) {
+					if (errno == EINTR) continue;
+					if (errno == ECHILD) break; // Already reaped
+				}
+				if (WIFEXITED(status) || WIFSIGNALED(status)) {
+					break; // Process is fully terminated and reaped
+				}
+				// If it stopped on another signal before dying, let it continue to die
+				ptrace(PTRACE_CONT, mainThreadId, NULL, SIGKILL);
+			}
 			dwarf_end(dwarf);
 			elf_end(elf);
 			close(fdProcess);
